@@ -2,6 +2,8 @@
 
 A Spring Boot service that reads a fixed ledger (`src/main/resources/data.json`) and serves an income statement for a date range. A small static page, served by the same app, lets you pick dates and see the statement.
 
+Demo and walkthrough videos are in the release [here](https://github.com/bitsOfTruth/campfire-takehome/releases/tag/v0.1.0).
+
 ## Versions
 
 - Java 21, set through a Gradle toolchain. The foojay resolver plugin downloads it if it is not installed. You only need a JDK on your PATH to launch Gradle itself.
