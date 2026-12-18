@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Income Statement</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>Income Statement</h1>
+
+  <form id="form">
+    <label>Start <input type="date" id="start" value="2026-01-01" required></label>
+    <label>End <input type="date" id="end" value="2026-03-31" required></label>
+    <button type="submit">Show statement</button>
+  </form>
+
+  <!-- Status line: "Loading...", error messages -->
+  <p id="status" role="status"></p>
+
+  <!-- The statement is rendered into this element by app.js -->
+  <div id="result"></div>
+
+  <script src="format.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

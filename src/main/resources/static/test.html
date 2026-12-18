@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>formatAmount tests</title>
+</head>
+<body>
+  <!-- Open http://localhost:8080/test.html while the app is running. Results appear below. -->
+  <h1>formatAmount tests</h1>
+  <pre id="out"></pre>
+
+  <script src="format.js"></script>
+  <script>
+    const cases = [
+      // [input, expected]
+      ['0.00', '0.00'],
+      ['42.18', '42.18'],
+      ['3000.00', '3,000.00'],
+      ['1234567.50', '1,234,567.50'],
+      ['-800.25', '-800.25'],        // negatives keep the sign, never "-,800.25"
+      ['-44480.14', '-44,480.14'],
+      ['100', '100'],                // no fraction part stays as is
+    ];
+    let failed = 0;
+    const lines = cases.map(([input, expected]) => {
+      const actual = formatAmount(input);
+      const ok = actual === expected;
+      if (!ok) failed++;
+      return (ok ? 'PASS ' : 'FAIL ') + input + ' -> ' + actual + (ok ? '' : ' (expected ' + expected + ')');
+    });
+    lines.push('', failed === 0 ? 'ALL PASSED' : failed + ' FAILED');
+    document.getElementById('out').textContent = lines.join('\n');
+  </script>
+</body>
+</html>

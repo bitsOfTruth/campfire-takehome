@@ -1,0 +1,13 @@
+body { font-family: sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+form label { margin-right: 1rem; }
+#status.error { color: #b00020; font-weight: bold; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+td { padding: 0.15rem 0.5rem; }
+td.acct { width: 5rem; color: #555; }
+/* Amounts: right-aligned, monospace so the decimals line up */
+td.amt { text-align: right; font-family: monospace; white-space: nowrap; }
+td.amt.neg { color: #b00020; }
+tr.section th { text-align: left; padding-top: 1rem; }
+tr.total td, tr.grand td { font-weight: bold; border-top: 1px solid #333; }
+tr.grand td { border-bottom: 3px double #333; }
