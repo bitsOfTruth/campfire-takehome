@@ -19,6 +19,21 @@ operating income -44,522.32, other income 42.18.
   credit). Section placement comes from the account subtype. Contra revenue (4900) is a negative line in
   Revenue; a vendor credit makes a negative expense line.
 
+## Key decisions (detail in DECISIONS.md)
+- **Stack:** Spring Boot plus one static HTML/JS page served by the same app. One command to run, no
+  Node, and small enough to read and change by hand.
+- **Response shape:** four named sections (revenue, COGS, operating expenses, other income), each with a
+  line per account and a total, plus three computed figures (gross profit, operating income, net income).
+  Each account appears in exactly one section, chosen by its subtype; contra revenue is a negative line.
+- **Zero lines:** every account in a section is listed, even at `0.00`.
+- **Dates:** inclusive on both ends; one-day and future ranges are valid.
+- **Extensibility:** data access sits behind a `LedgerRepository` interface with a shared contract test, so
+  another source (such as a database) can be checked against the same behavior.
+- **Slicing by type:** the repository returns accounts and posted lines by account type, and knows nothing
+  about reports. A report's own layer decides which accounts it shows and where.
+- **Reports are separate:** the rule for which accounts appear on an income statement lives in the
+  income-statement layer, so another report can reuse the repository and the sign rule.
+
 ## How the numbers were checked
 - Q1 derived by hand from the data (UNDERSTANDING.md) and cross-checked with a separate script.
 - End-to-end tests pin Q1 line by line and six other ranges (February with a void duplicate sale, single
