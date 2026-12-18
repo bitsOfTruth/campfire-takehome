@@ -14,28 +14,9 @@ interesting points before submission. Newest entries at the bottom.
   second HTML-returning controller beside the JSON one).
 - **Cost:** No component model or type checking on the frontend. Acceptable at this size.
 
-## D2. Orchestration: two workers, not more
-- **Chosen:** Worker A = backend + accounting tests. Worker B = static page, started once
-  the response shape is final. Orchestrator (me) does data review, the independent
-  hand-computed check, README and NOTES.
-- **Why:** The task is small; every extra worker re-reads context and burns tokens.
-  Judgment calls about the data stay with the orchestrator because the user must be able
-  to defend them in review.
-- **Risk:** A and B drift apart if the contract changes. Mitigation: D3.
-
-## D3. Response shape is finalized before workers start
-- "Fix" meant *finalize*, not *attach*. One written JSON example is the contract; neither
-  worker changes it without checking with the orchestrator.
-- Amounts are decimal **strings**, not JSON numbers (keeps `BigDecimal` exactness across
-  the wire; avoids JS float parsing).
-
 ## D4. Money is `BigDecimal` end to end
 - No `double`/`float` anywhere. Parse from the JSON strings, sum, serialize back as
   strings with 2 decimal places.
-
-## D5. Decision log kept by the orchestrator, not a worker
-- It needs conversation context and judgment about what matters; a cold worker would have
-  to re-derive that.
 
 ## Open questions (to resolve after reading the full dataset)
 - Draft and void entries: README says only `posted` is "in the books", so exclude both.
@@ -78,9 +59,6 @@ interesting points before submission. Newest entries at the bottom.
   ranges with no activity; revisit if that looks odd.
 - Applies to every account whose subtype maps to a section, not balance-sheet accounts.
 
-## D10. Working process: checkpoints
-- Small commits as checkpoints so changes can be made quickly and reverted cheaply.
-
 ---
 ## Round 2: design direction from the user (resolves most "Open questions" above)
 
@@ -109,21 +87,11 @@ interesting points before submission. Newest entries at the bottom.
 - Future dates are ALLOWED; they simply show every line at 0.00. (Originally 400; dropped
   to keep scope tight, which also removes the need for an injected `Clock`.)
 
-## D16. (Resolved) Delivery process: test-first (TDD)
-- Write the test or suite for a component before implementing it, for the 80% cases up
-  front. Code is designed for unit testing (pure logic, injected dependencies).
-- Every unit test must be meaningful; no chasing coverage. Unreachable code does not exist.
-- Trustworthy end-to-end tests are required, written component-by-component, not at once.
-- Cover more than one date range, not just Q1.
-
 ## D17. (Resolved) Extensibility is a design goal
 - Data access sits behind an abstraction so the source is replaceable (even a real DB;
   in-memory DB is a stretch goal).
 - A repository/DTO layer can request different slices of data (by account type/subtype),
   with calculation logic decoupled per type/subtype. Income statement is the first user.
-
-## D18. (Resolved) Frontend tests: basic, user has no strong opinion
-- Specifics pending (see orchestrator proposal in the conversation).
 
 ## D19. (Resolved) Which accounts "count" is an income-statement rule, not a general one
 - The rule "this subtype appears in a section" belongs to the income-statement layer (a
@@ -156,12 +124,6 @@ interesting points before submission. Newest entries at the bottom.
   instead of silently vanishing: dropping revenue would give a wrong statement. This is
   a layout-gap check, not data validation (D14). Orchestrator default; user to veto.
 - Accounts are requested separately from lines so zero-activity accounts still get a line.
-
-## D22. (Resolved) TDD workflow with workers
-- Per component: a worker writes tests and shows them failing; the user reviews the
-  calculator's tests before implementation (firm gate); an implementer makes them pass.
-  Lighter review for other components. Independent components' tests can be written in
-  parallel.
 
 ## D23. (Resolved) Frontend and HTTP tests
 - Serialization: BigDecimal as 2-decimal JSON strings, pinned by an end-to-end test.
