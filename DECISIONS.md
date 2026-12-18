@@ -1,7 +1,7 @@
 # Decision log
 
-Running log of tradeoffs and the reasoning behind them. Verbose on purpose; trim to the
-interesting points before submission. Newest entries at the bottom.
+Technical decisions and the reasoning behind them. Numbering is kept from the original
+log, so there are gaps. Assumptions about the data are in NOTES.md.
 
 ## D1. Stack: Spring Boot + static HTML/vanilla JS, served by the same app
 - **Chosen:** Spring Boot (Java, Gradle) backend; one static `index.html` + JS in
@@ -14,39 +14,6 @@ interesting points before submission. Newest entries at the bottom.
   second HTML-returning controller beside the JSON one).
 - **Cost:** No component model or type checking on the frontend. Acceptable at this size.
 
-## D4. Money is `BigDecimal` end to end
-- No `double`/`float` anywhere. Parse from the JSON strings, sum, serialize back as
-  strings with 2 decimal places.
-
-## Open questions (to resolve after reading the full dataset)
-- Draft and void entries: README says only `posted` is "in the books", so exclude both.
-  Confirm against the data and record in NOTES.md.
-- Date range: inclusive of both `start` and `end`? Entries have dates, no times, so
-  inclusive on both ends is the natural reading. Validate `start <= end`.
-- Contra-revenue (`4900`): shown inside Revenue as a reducing line, not as an expense.
-- Credit-to-expense entries (e.g. JE-020 vendor credit): an expense line can be negative.
-  Keep it as recorded; do not reclassify.
-- Inactive accounts (`is_active=false`): report historical activity anyway; the flag only
-  governs new postings. Check whether the data has any.
-- Entries whose lines do not balance, or reference unknown accounts: decide whether to
-  reject at load or report. Check whether the data has any.
-- Toolchain: build requests Java 25, machine has Java 26. Verify first build.
-
-## D6. (Resolved) Amounts: `BigDecimal` + decimal strings on the wire
-- Considered `double` (rejected: README grades on exactness, floats drift by cents) and
-  `long` cents (exact and primitive, but needs a hand-written parser, invites dollar/cent
-  unit confusion, and hard-wires 2-decimal currencies).
-- Strings turned out to be cheap: the server computes every total, so the client only
-  displays them, and `BigDecimal` parses/serializes them natively. Arithmetic never
-  happens on strings. Supersedes the open point in D4.
-
-## D7. (Resolved) Toolchain: Java 21 via the foojay resolver
-- Starter requested Java 25; only 26 installed. Chose 21 (LTS, safest for a reviewer).
-- Added `foojay-resolver-convention` to `settings.gradle.kts` so Gradle downloads the
-  toolchain on demand. Cost: one build plugin and a first-build download.
-- Also: removed unused `restclient` starters; `chmod +x gradlew` (it was not executable,
-  so `./gradlew` failed).
-
 ## D8. (Resolved) Response model: named sections, accounts never in more than one
 - Each account appears in exactly one section, chosen by `subtype` (not in every section).
 - Contra-revenue (4900) is a negative line inside Revenue, already netted into the total.
@@ -58,28 +25,6 @@ interesting points before submission. Newest entries at the bottom.
   omitting empty accounts. Consequence: inactive 6300 appears on every statement, even
   ranges with no activity; revisit if that looks odd.
 - Applies to every account whose subtype maps to a section, not balance-sheet accounts.
-
----
-## Round 2: design direction from the user (resolves most "Open questions" above)
-
-## D11. (Resolved) Only `posted` entries count — ASSUMPTION, call out in NOTES.md
-- `draft` (not yet approved) and `void` (cancelled) are excluded. Stated as an explicit
-  assumption because the README's "in the books" wording implies it but never says it.
-
-## D12. (Resolved) Inactive accounts are included
-- We do not know *when* an account became inactive, so its debits/credits inside the
-  requested range may still be valid. `is_active` is ignored for reporting. (Refines D9.)
-
-## D13. (Resolved) Zero-activity accounts: a line for every account in each section
-- Clarified: every account whose subtype belongs to a section gets a line in that section
-  even at 0.00 (D9). Not "every account in every section".
-
-## D14. (Revised) Data validation is OUT OF SCOPE
-- Originally "fail fast on unbalanced entries / unknown accounts / type-subtype mismatch".
-  Revised: we assume the dataset is already validated and cleaned; we are at the mercy of
-  whoever supplies the data. No validation code. A real DB would also enforce integrity
-  itself, and a statement-time check could not verify entry balance from filtered lines.
-- Consequence: the app trusts its input; NOTES.md should say so as an assumption.
 
 ## D15. (Revised) Dates
 - One-day ranges (`start == end`) are valid.
@@ -109,25 +54,18 @@ interesting points before submission. Newest entries at the bottom.
   adapter. No library gives "any data source" for free (Spring Data only covers stores
   that have a module).
 - Not designing for SQL pushdown. The interface should express which slice the caller
-  needs; how the adapter answers is its business. (Exact methods: see D21, pending.)
+  needs; how the adapter answers is its business. (Exact methods: see D21.)
 
 ## D21. (Resolved) Repository is sliced by account TYPE; reports place accounts by SUBTYPE
 - Interface (package `ledger`, knows nothing about income statements):
   `company()`, `accounts(Set<AccountType>)`, `postedLines(Set<AccountType>, DateRange)`.
   `postedLines` returns flat lines (account number, date, debit, credit); "posted only" is
-  a contract every adapter honors (D11). The calculator does all summing.
+  a contract every adapter honors (only posted entries count, see NOTES.md). The calculator does all summing.
 - User's reasoning: type is higher in the information hierarchy than subtype, so it is the
   more likely axis for other reports to divide along. Income statement asks for REVENUE
   and EXPENSE; asset/liability/equity are never requested.
 - The income-statement layer then groups by subtype into sections. An account of a
   requested type whose subtype has no section mapping fails loudly (IllegalStateException)
   instead of silently vanishing: dropping revenue would give a wrong statement. This is
-  a layout-gap check, not data validation (D14). Orchestrator default; user to veto.
+  a layout-gap check, not data validation (the data is assumed clean, see NOTES.md). Confirmed by the user.
 - Accounts are requested separately from lines so zero-activity accounts still get a line.
-
-## D23. (Resolved) Frontend and HTTP tests
-- Serialization: BigDecimal as 2-decimal JSON strings, pinned by an end-to-end test.
-- MockMvc for HTTP edge cases (bad dates, 400 messages, JSON shape); a few tests against a
-  real server on a random port for end-to-end trust.
-- Frontend: only `formatAmount` has logic; a tiny browser `test.html` with a handful of
-  assertions, kept very light.
